@@ -70,7 +70,7 @@ public class VehicleListener implements Listener {
         stand.setInvisible(true);
         stand.setBasePlate(false);
         stand.setArms(false);
-        stand.setGravity(!data.isVuela());
+        stand.setGravity(true);
         stand.setInvulnerable(true);
 
         ItemStack modelo = new ItemStack(data.getMaterial());
@@ -91,7 +91,7 @@ public class VehicleListener implements Listener {
         player.sendMessage(plugin.getMensaje("vehiculo_colocado").replace("%vehiculo%", plugin.color(data.getNombre())));
     }
 
-    @EventHandler
+       @EventHandler
     public void alInteractuarVehiculo(PlayerInteractAtEntityEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) return;
         Entity entidad = event.getRightClicked();
@@ -109,7 +109,6 @@ public class VehicleListener implements Listener {
         String ownerUuid = pdc.get(new NamespacedKey(plugin, "vehicle_owner"), PersistentDataType.STRING);
         String ownerName = pdc.getOrDefault(new NamespacedKey(plugin, "vehicle_owner_name"), PersistentDataType.STRING, "Desconocido");
 
-        // Recargar con Bidón de Gasolina
         ItemStack hand = player.getInventory().getItemInMainHand();
         if (hand.hasItemMeta() && hand.getItemMeta().getPersistentDataContainer().has(new NamespacedKey(plugin, "is_fuel_can"), PersistentDataType.BYTE)) {
             double maxFuel = plugin.getVehiclesConfig().getDouble("configuracion.gasolina.tanque_maximo", 100.0);
@@ -127,7 +126,6 @@ public class VehicleListener implements Listener {
             return;
         }
 
-        // Shift + Clic derecho para recoger el vehículo
         if (player.isSneaking()) {
             if (!player.getUniqueId().toString().equals(ownerUuid) && !player.hasPermission("facuvehicles.admin")) {
                 player.sendMessage(plugin.getMensaje("no_es_dueno").replace("%dueno%", ownerName));
@@ -140,7 +138,6 @@ public class VehicleListener implements Listener {
             return;
         }
 
-        // Subirse al vehículo
         if (stand.getPassengers().isEmpty()) {
             stand.addPassenger(player);
         }
@@ -193,7 +190,7 @@ public class VehicleListener implements Listener {
         }
     }
 
-        private void iniciarBucleMovimiento() {
+    private void iniciarBucleMovimiento() {
         new BukkitRunnable() {
             @Override
             public void run() {
@@ -244,77 +241,7 @@ public class VehicleListener implements Listener {
                             moviendo = true;
                         }
 
-                        if (data.isVuela()) {
-                            stand.setGravity(false);
-                            player.setFallDistance(0f);
-
-                            if (input.isJump()) {
-                                if (stand.getLocation().clone().subtract(0, 0.2, 0).getBlock().getType().isSolid()) {
-                                    stand.teleport(stand.getLocation().add(0, 0.35, 0));
-                                }
-                                movimiento.setY(0.45);
-                                moviendo = true;
-                            } else if (input.isSneak()) {
-                                movimiento.setY(-0.40);
-                                moviendo = true;
-                            } else {
-                                movimiento.setY(0.0);
-                            }
-                        } else {
-                            stand.setGravity(true);
-                            if (moviendo) {
-                                Location frente = stand.getLocation().add(direccion.clone().multiply(0.9));
-                                Block bloqueFrente = frente.getBlock();
-                                Block bloqueArriba = frente.clone().add(0, 1, 0).getBlock();
-                                if (bloqueFrente.getType().isSolid() && !bloqueArriba.getType().isSolid()) {
-                                    movimiento.setY(0.45);
-                                }
-                            }
-                        }
-                    }
-
-                    if (data.isVuela()) {
-                        stand.setVelocity(movimiento);
-                    } else if (moviendo) {
-                        if (stand.isOnGround() && movimiento.getY() == 0) {
-                            movimiento.setY(-0.08);
-                        }
-                        stand.setVelocity(movimiento);
-                    }
-
-                    if (moviendo && data.isUsaGasolina()) {
-                        gasolina = Math.max(0.0, gasolina - 0.015);
-                        pdc.set(new NamespacedKey(plugin, "vehicle_fuel"), PersistentDataType.DOUBLE, gasolina);
-                    }
-
-                    String estadoGas = data.isUsaGasolina() ? "&eGasolina: &f" + String.format("%.1f", gasolina) + "%" : "&aIlimitada";
-                    String controlesAire = data.isVuela() ? " &8| &7[Espacio: Subir | Shift: Bajar]" : "";
-                    player.spigot().sendMessage(ChatMessageType.ACTION_BAR,
-                            new TextComponent(plugin.color(data.getNombre() + " &8| " + estadoGas + controlesAire)));
-                }
-            }
-        
-
-                    boolean moviendo = false;
-                    if (input != null) {
-                        if (input.isForward()) {
-                            movimiento.add(direccion.clone().multiply(data.getVelocidad()));
-                            moviendo = true;
-                        }
-                        if (input.isBackward()) {
-                            movimiento.add(direccion.clone().multiply(-data.getVelocidad() * 0.5));
-                            moviendo = true;
-                        }
-                        if (input.isLeft()) {
-                            movimiento.add(lateral.clone().multiply(-data.getVelocidad() * 0.4));
-                            moviendo = true;
-                        }
-                        if (input.isRight()) {
-                            movimiento.add(lateral.clone().multiply(data.getVelocidad() * 0.4));
-                            moviendo = true;
-                        }
-
-                        if (data.isVuela()) {
+                                                if (data.isVuela()) {
                             stand.setGravity(true);
                             player.setFallDistance(0f);
 
@@ -325,7 +252,6 @@ public class VehicleListener implements Listener {
                                 movimiento.setY(-0.35);
                                 moviendo = true;
                             } else {
-                                // Compensa la gravedad de Minecraft para quedarse flotando estable
                                 movimiento.setY(0.04);
                             }
                         } else {
