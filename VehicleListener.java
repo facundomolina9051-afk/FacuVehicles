@@ -14,6 +14,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerInputEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
@@ -69,7 +70,7 @@ public class VehicleListener implements Listener {
         stand.setInvisible(true);
         stand.setBasePlate(false);
         stand.setArms(false);
-        stand.setGravity(true);
+        stand.setGravity(!data.isVuela());
         stand.setInvulnerable(true);
 
         ItemStack modelo = new ItemStack(data.getMaterial());
@@ -92,6 +93,7 @@ public class VehicleListener implements Listener {
 
     @EventHandler
     public void alInteractuarVehiculo(PlayerInteractAtEntityEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
         Entity entidad = event.getRightClicked();
         if (!(entidad instanceof ArmorStand stand)) return;
 
@@ -107,6 +109,25 @@ public class VehicleListener implements Listener {
         String ownerUuid = pdc.get(new NamespacedKey(plugin, "vehicle_owner"), PersistentDataType.STRING);
         String ownerName = pdc.getOrDefault(new NamespacedKey(plugin, "vehicle_owner_name"), PersistentDataType.STRING, "Desconocido");
 
+        // Recargar con Bidón de Gasolina
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        if (hand.hasItemMeta() && hand.getItemMeta().getPersistentDataContainer().has(new NamespacedKey(plugin, "is_fuel_can"), PersistentDataType.BYTE)) {
+            double maxFuel = plugin.getVehiclesConfig().getDouble("configuracion.gasolina.tanque_maximo", 100.0);
+            double actual = pdc.getOrDefault(new NamespacedKey(plugin, "vehicle_fuel"), PersistentDataType.DOUBLE, maxFuel);
+            if (actual >= maxFuel) {
+                player.sendMessage(plugin.getMensaje("tanque_lleno"));
+                return;
+            }
+            double recarga = plugin.getVehiclesConfig().getDouble("configuracion.gasolina.bidon.cantidad_recarga", 25.0);
+            double nuevaGasolina = Math.min(maxFuel, actual + recarga);
+            pdc.set(new NamespacedKey(plugin, "vehicle_fuel"), PersistentDataType.DOUBLE, nuevaGasolina);
+
+            hand.setAmount(hand.getAmount() - 1);
+            player.sendMessage(plugin.getMensaje("gasolina_parcial").replace("%gasolina%", String.format("%.0f", nuevaGasolina)));
+            return;
+        }
+
+        // Shift + Clic derecho para recoger el vehículo
         if (player.isSneaking()) {
             if (!player.getUniqueId().toString().equals(ownerUuid) && !player.hasPermission("facuvehicles.admin")) {
                 player.sendMessage(plugin.getMensaje("no_es_dueno").replace("%dueno%", ownerName));
@@ -119,6 +140,7 @@ public class VehicleListener implements Listener {
             return;
         }
 
+        // Subirse al vehículo
         if (stand.getPassengers().isEmpty()) {
             stand.addPassenger(player);
         }
@@ -127,6 +149,26 @@ public class VehicleListener implements Listener {
     @EventHandler
     public void alPresionarTeclas(PlayerInputEvent event) {
         inputsActivos.put(event.getPlayer().getUniqueId(), event.getInput());
+    }
+
+    @EventHandler
+    public void alBajarseEnElAire(EntityDismountEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        if (!(event.getDismounted() instanceof ArmorStand stand)) return;
+
+        PersistentDataContainer pdc = stand.getPersistentDataContainer();
+        String id = pdc.get(new NamespacedKey(plugin, "vehicle_id"), PersistentDataType.STRING);
+        if (id == null) return;
+
+        VehicleData data = plugin.getVehiculos().get(id);
+        if (data == null || !data.isVuela()) return;
+
+        Block bloqueDebajo = stand.getLocation().clone().subtract(0, 0.35, 0).getBlock();
+        if (!bloqueDebajo.getType().isSolid()) {
+            event.setCancelled(true);
+        } else {
+            player.setFallDistance(0f);
+        }
     }
 
     @EventHandler
@@ -151,7 +193,7 @@ public class VehicleListener implements Listener {
         }
     }
 
-      private void iniciarBucleMovimiento() {
+        private void iniciarBucleMovimiento() {
         new BukkitRunnable() {
             @Override
             public void run() {
@@ -169,6 +211,10 @@ public class VehicleListener implements Listener {
                     double gasolina = pdc.getOrDefault(new NamespacedKey(plugin, "vehicle_fuel"), PersistentDataType.DOUBLE, 100.0);
 
                     if (data.isUsaGasolina() && gasolina <= 0.0) {
+                        if (data.isVuela()) {
+                            stand.setGravity(true);
+                            stand.setVelocity(new Vector(0, -0.15, 0));
+                        }
                         player.spigot().sendMessage(ChatMessageType.ACTION_BAR,
                                 new TextComponent(plugin.color("&cSin gasolina &8| &7Usa &e/vehiculo gasolina")));
                         continue;
@@ -200,12 +246,19 @@ public class VehicleListener implements Listener {
 
                         if (data.isVuela()) {
                             stand.setGravity(false);
+                            player.setFallDistance(0f);
+
                             if (input.isJump()) {
-                                movimiento.setY(0.35);
+                                if (stand.getLocation().clone().subtract(0, 0.2, 0).getBlock().getType().isSolid()) {
+                                    stand.teleport(stand.getLocation().add(0, 0.35, 0));
+                                }
+                                movimiento.setY(0.45);
                                 moviendo = true;
                             } else if (input.isSneak()) {
-                                movimiento.setY(-0.35);
+                                movimiento.setY(-0.40);
                                 moviendo = true;
+                            } else {
+                                movimiento.setY(0.0);
                             }
                         } else {
                             stand.setGravity(true);
@@ -220,21 +273,24 @@ public class VehicleListener implements Listener {
                         }
                     }
 
-                    if (moviendo) {
-                        if (!data.isVuela() && stand.isOnGround() && movimiento.getY() == 0) {
+                    if (data.isVuela()) {
+                        stand.setVelocity(movimiento);
+                    } else if (moviendo) {
+                        if (stand.isOnGround() && movimiento.getY() == 0) {
                             movimiento.setY(-0.08);
                         }
                         stand.setVelocity(movimiento);
+                    }
 
-                        if (data.isUsaGasolina()) {
-                            gasolina = Math.max(0.0, gasolina - 0.015);
-                            pdc.set(new NamespacedKey(plugin, "vehicle_fuel"), PersistentDataType.DOUBLE, gasolina);
-                        }
+                    if (moviendo && data.isUsaGasolina()) {
+                        gasolina = Math.max(0.0, gasolina - 0.015);
+                        pdc.set(new NamespacedKey(plugin, "vehicle_fuel"), PersistentDataType.DOUBLE, gasolina);
                     }
 
                     String estadoGas = data.isUsaGasolina() ? "&eGasolina: &f" + String.format("%.1f", gasolina) + "%" : "&aIlimitada";
+                    String controlesAire = data.isVuela() ? " &8| &7[Espacio: Subir | Shift: Bajar]" : "";
                     player.spigot().sendMessage(ChatMessageType.ACTION_BAR,
-                            new TextComponent(plugin.color(data.getNombre() + " &8| " + estadoGas)));
+                            new TextComponent(plugin.color(data.getNombre() + " &8| " + estadoGas + controlesAire)));
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
