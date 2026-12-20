@@ -296,3 +296,73 @@ public class VehicleListener implements Listener {
         }.runTaskTimer(plugin, 1L, 1L);
     }
 }
+
+                    boolean moviendo = false;
+                    if (input != null) {
+                        if (input.isForward()) {
+                            movimiento.add(direccion.clone().multiply(data.getVelocidad()));
+                            moviendo = true;
+                        }
+                        if (input.isBackward()) {
+                            movimiento.add(direccion.clone().multiply(-data.getVelocidad() * 0.5));
+                            moviendo = true;
+                        }
+                        if (input.isLeft()) {
+                            movimiento.add(lateral.clone().multiply(-data.getVelocidad() * 0.4));
+                            moviendo = true;
+                        }
+                        if (input.isRight()) {
+                            movimiento.add(lateral.clone().multiply(data.getVelocidad() * 0.4));
+                            moviendo = true;
+                        }
+
+                        if (data.isVuela()) {
+                            stand.setGravity(true);
+                            player.setFallDistance(0f);
+
+                            if (input.isJump()) {
+                                movimiento.setY(0.50);
+                                moviendo = true;
+                            } else if (input.isSneak()) {
+                                movimiento.setY(-0.35);
+                                moviendo = true;
+                            } else {
+                                // Compensa la gravedad de Minecraft para quedarse flotando estable
+                                movimiento.setY(0.04);
+                            }
+                        } else {
+                            stand.setGravity(true);
+                            if (moviendo) {
+                                Location frente = stand.getLocation().add(direccion.clone().multiply(0.9));
+                                Block bloqueFrente = frente.getBlock();
+                                Block bloqueArriba = frente.clone().add(0, 1, 0).getBlock();
+                                if (bloqueFrente.getType().isSolid() && !bloqueArriba.getType().isSolid()) {
+                                    movimiento.setY(0.52);
+                                }
+                            }
+                        }
+                    }
+
+                    if (data.isVuela()) {
+                        stand.setVelocity(movimiento);
+                    } else if (moviendo) {
+                        if (stand.isOnGround() && Math.abs(movimiento.getY()) < 0.001) {
+                            movimiento.setY(-0.08);
+                        }
+                        stand.setVelocity(movimiento);
+                    }
+
+                    if (moviendo && data.isUsaGasolina()) {
+                        gasolina = Math.max(0.0, gasolina - 0.015);
+                        pdc.set(new NamespacedKey(plugin, "vehicle_fuel"), PersistentDataType.DOUBLE, gasolina);
+                    }
+
+                    String estadoGas = data.isUsaGasolina() ? "&eGasolina: &f" + String.format("%.1f", gasolina) + "%" : "&aIlimitada";
+                    String controlesAire = data.isVuela() ? " &8| &7[Espacio: Subir | Shift: Bajar]" : "";
+                    player.spigot().sendMessage(ChatMessageType.ACTION_BAR,
+                            new TextComponent(plugin.color(data.getNombre() + " &8| " + estadoGas + controlesAire)));
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+    }
+}
