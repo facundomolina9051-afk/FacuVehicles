@@ -2,6 +2,7 @@ name: FacuVehicles
 version: 1.0.0
 main: cl.facumc.vehicles.FacuVehicles
 api-version: '1.21'
+softdepend: [Vault]
 author: funicono
 description: Plugin de vehiculos compatible con Paper 26.3 y texturas MTVehicles
 
@@ -9,12 +10,12 @@ commands:
   vehiculo:
     description: Comando principal de vehiculos
     aliases: [vehicle, vehiculos, mtv]
-    usage: /vehiculo <menu|dar|gasolina|editar|recargar>
+    usage: /vehiculo <menu|comprar|precio|dar|gasolina|bidon|editar|recargar>
 
 permissions:
   facuvehicles.admin:
     description: Permite usar todos los comandos de administracion de vehiculos
     default: op
   facuvehicles.usar:
-    description: Permite colocar y conducir vehiculos
+    description: Permite comprar, colocar y conducir vehiculos
     default: true
