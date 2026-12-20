@@ -209,5 +209,8 @@ public class VehicleCommand implements CommandExecutor, TabCompleter {
             return Arrays.asList("menu", "dar", "gasolina", "editar", "recargar");
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("dar")) {
-            return null; // Lista de jugadores conectados
+            return null;
+        }
+        if ((args.length == 3 && args[0].equalsIgnoreCase("dar")) || (args.length == 2 && args[0].equalsIgnoreCase("editar"))) {
+            return new ArrayList<>(plugin.getVehiculos().keySet());
         }
