@@ -140,7 +140,7 @@ public class VehicleListener implements Listener {
 
         PersistentDataContainer pdc = clicked.getItemMeta().getPersistentDataContainer();
         if (pdc.has(new NamespacedKey(plugin, "menu_page"), PersistentDataType.INTEGER)) {
-            int nextPage = pdc.get(new NamespacedKey(plugin, "menu_page"), PersistentDataType.INTEGER, 1) - 1;
+        int nextPage = pdc.getOrDefault(new NamespacedKey(plugin, "menu_page"), PersistentDataType.INTEGER, 1) - 1;
             new VehicleCommand(plugin).abrirMenu(player, nextPage);
             return;
         }
