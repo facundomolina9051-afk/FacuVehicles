@@ -293,9 +293,7 @@ public class VehicleListener implements Listener {
                             new TextComponent(plugin.color(data.getNombre() + " &8| " + estadoGas + controlesAire)));
                 }
             }
-        }.runTaskTimer(plugin, 1L, 1L);
-    }
-}
+        
 
                     boolean moviendo = false;
                     if (input != null) {
