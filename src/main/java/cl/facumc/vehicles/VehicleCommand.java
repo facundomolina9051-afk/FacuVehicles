@@ -81,7 +81,7 @@ public class VehicleCommand implements CommandExecutor, TabCompleter {
                         .replace("%vehiculo%", plugin.color(data.getNombre())));
                 return true;
 
-            case "gasolina":
+                            case "gasolina":
             case "fuel":
                 if (!(sender instanceof Player player)) return true;
                 if (!player.hasPermission("facuvehicles.admin")) {
@@ -157,7 +157,7 @@ public class VehicleCommand implements CommandExecutor, TabCompleter {
         }
     }
 
-    public void abrirMenu(Player player, int pagina) {
+        public void abrirMenu(Player player, int pagina) {
         List<VehicleData> lista = new ArrayList<>(plugin.getVehiculos().values());
         int porPagina = 45;
         int totalPaginas = Math.max(1, (int) Math.ceil((double) lista.size() / porPagina));
@@ -208,9 +208,16 @@ public class VehicleCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             return Arrays.asList("menu", "dar", "gasolina", "editar", "recargar");
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("dar")) {
+        String primero = List.of(args).get(0).toLowerCase();
+        if (args.length == 2 && primero.equals("dar")) {
             return null;
         }
-        if ((args.length == 3 && args[0].equalsIgnoreCase("dar")) || (args.length == 2 && args[0].equalsIgnoreCase("editar"))) {
+        if ((args.length == 3 && primero.equals("dar")) || (args.length == 2 && primero.equals("editar"))) {
             return new ArrayList<>(plugin.getVehiculos().keySet());
         }
+        if (args.length == 3 && primero.equals("editar")) {
+            return Arrays.asList("velocidad", "cmd", "vuela");
+        }
+        return new ArrayList<>();
+    }
+}
