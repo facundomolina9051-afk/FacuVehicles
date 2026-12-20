@@ -1,0 +1,48 @@
+mensajes:
+  prefijo: "&8[&6FacuVehicles&8] &r"
+  sin_permiso: "&cNo tienes permiso para usar este comando."
+  vehiculo_entregado: "&aHas entregado &e%vehiculo% &aa &f%jugador%&a."
+  vehiculo_recibido: "&aHas recibido las llaves de &e%vehiculo%&a."
+  vehiculo_colocado: "&aHas estacionado tu &e%vehiculo%&a. &7(Clic derecho para subir, Shift+Clic derecho para recoger)"
+  vehiculo_recogido: "&eHas guardado tu &6%vehiculo% &een tu inventario."
+  sin_gasolina: "&c¡Este vehiculo se quedo sin gasolina! Usa &e/vehiculo gasolina &cpara recargarlo."
+  gasolina_recargada: "&aHas llenado el tanque de gasolina al &e100%&a."
+  no_es_dueno: "&cEste vehiculo pertenece a &e%dueno%&c."
+  recargado: "&aConfiguracion y vehiculos recargados correctamente."
+
+vehiculos:
+  auto_deportivo:
+    nombre: "&cAuto Deportivo Rojo"
+    material: DIAMOND_HOE
+    custom_model_data: 1001
+    velocidad: 0.65
+    vuela: false
+    usa_gasolina: true
+  autobus_ciudad:
+    nombre: "&eAutobus Urbano"
+    material: DIAMOND_HOE
+    custom_model_data: 1015
+    velocidad: 0.45
+    vuela: false
+    usa_gasolina: true
+  patrulla_policia:
+    nombre: "&9Patrulla de Policia"
+    material: DIAMOND_HOE
+    custom_model_data: 1005
+    velocidad: 0.70
+    vuela: false
+    usa_gasolina: true
+  helicoptero_aeropuerto:
+    nombre: "&bHelicoptero Ejecutivo"
+    material: DIAMOND_HOE
+    custom_model_data: 1030
+    velocidad: 0.75
+    vuela: true
+    usa_gasolina: true
+  avion_comercial:
+    nombre: "&fAvion de Pasajeros"
+    material: DIAMOND_HOE
+    custom_model_data: 1040
+    velocidad: 0.95
+    vuela: true
+    usa_gasolina: true
